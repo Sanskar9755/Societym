@@ -74,6 +74,39 @@ export interface NotificationLog {
   status: 'Sent' | 'Failed';
 }
 
+export interface Staff {
+  id: string;
+  societyId: string;
+  name: string;
+  role: 'Cleaning' | 'Electrician' | 'Plumbing' | 'Security' | 'Water Supply' | 'Other';
+  mobile: string;
+  joiningDate: string;
+  salary: number;
+  status: 'Active' | 'Inactive';
+}
+
+export interface SocietyExpense {
+  id: string;
+  societyId: string;
+  title: string;
+  category: 'Salary' | 'Utility' | 'Repairs' | 'Events' | 'Other';
+  amount: number;
+  expenseDate: string;
+  paidTo?: string;
+}
+
+export interface Complaint {
+  id: string;
+  societyId: string;
+  apartmentId: string;
+  residentId: string;
+  title: string;
+  description: string;
+  category: 'Plumbing' | 'Electrical' | 'Cleanliness' | 'Security' | 'Other';
+  status: 'Open' | 'Resolved';
+  createdAt: string;
+}
+
 export interface DatabaseSchema {
   societies: Society[];
   users: User[];
@@ -82,4 +115,7 @@ export interface DatabaseSchema {
   payments: Payment[];
   receipts: Receipt[];
   notifications: NotificationLog[];
+  staff: Staff[];
+  expenses: SocietyExpense[];
+  complaints: Complaint[];
 }

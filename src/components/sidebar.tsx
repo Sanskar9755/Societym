@@ -14,7 +14,8 @@ import {
   LogOut, 
   KeyRound, 
   ShieldAlert,
-  Building
+  Building,
+  Wallet
 } from "lucide-react";
 
 export const Sidebar: React.FC = () => {
@@ -40,11 +41,16 @@ export const Sidebar: React.FC = () => {
           { name: "Apartments", href: "/admin/apartments", icon: Building },
           { name: "Owners / Tenants", href: "/admin/owners", icon: Users2 },
           { name: "Generate Bills", href: "/admin/bills", icon: Receipt },
+          { name: "Staff & Salaries", href: "/admin/staff", icon: Users2 },
+          { name: "Society Expenses", href: "/admin/expenses", icon: Wallet },
+          { name: "Complaints Portal", href: "/admin/complaints", icon: ShieldAlert },
           { name: "Reports", href: "/admin/reports", icon: FilePieChart },
         ];
       case "owner":
         return [
           { name: "Dashboard", href: "/owner", icon: LayoutDashboard },
+          { name: "Service Contacts", href: "/owner/staff", icon: Users2 },
+          { name: "Helpdesk Complaints", href: "/owner/complaints", icon: ShieldAlert },
         ];
       default:
         return [];

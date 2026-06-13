@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { 
   DatabaseSchema, Society, User, Apartment, MaintenanceBill, 
-  Payment, Receipt, NotificationLog, UserRole 
+  Payment, Receipt, NotificationLog, UserRole, Staff, SocietyExpense, Complaint 
 } from "../lib/db";
 
 interface DBContextType {
@@ -28,6 +28,16 @@ interface DBContextType {
     billId: string, 
     method: Payment["paymentMethod"]
   ) => { success: boolean; receiptId: string };
+  // Staff Management
+  createStaff: (staffData: Omit<Staff, "id">) => void;
+  updateStaff: (id: string, staffData: Partial<Staff>) => void;
+  deleteStaff: (id: string) => void;
+  // Expense Tracking
+  createExpense: (expenseData: Omit<SocietyExpense, "id">) => void;
+  deleteExpense: (id: string) => void;
+  // Complaints Helpdesk
+  createComplaint: (complaintData: Omit<Complaint, "id" | "status" | "createdAt">) => void;
+  resolveComplaint: (id: string) => void;
   // Helper loaders
   reloadDB: () => void;
 }
@@ -351,6 +361,101 @@ const SEED_DATA: DatabaseSchema = {
       sentAt: "2026-06-01T08:05:00Z",
       status: "Sent"
     }
+  ],
+  staff: [
+    {
+      id: "stf_gv_cleaning_ramesh",
+      societyId: "soc_greenvalley",
+      name: "Ramesh Kumar",
+      role: "Cleaning",
+      mobile: "9876540001",
+      joiningDate: "2026-01-15",
+      salary: 12000,
+      status: "Active"
+    },
+    {
+      id: "stf_gv_electrician_suresh",
+      societyId: "soc_greenvalley",
+      name: "Suresh Sharma",
+      role: "Electrician",
+      mobile: "9876540002",
+      joiningDate: "2026-02-10",
+      salary: 15000,
+      status: "Active"
+    },
+    {
+      id: "stf_gv_plumbing_mahesh",
+      societyId: "soc_greenvalley",
+      name: "Mahesh Singh",
+      role: "Plumbing",
+      mobile: "9876540003",
+      joiningDate: "2026-03-05",
+      salary: 14000,
+      status: "Active"
+    },
+    {
+      id: "stf_sl_cleaning_kamlesh",
+      societyId: "soc_skyline",
+      name: "Kamlesh Prasad",
+      role: "Cleaning",
+      mobile: "9876540004",
+      joiningDate: "2026-01-20",
+      salary: 11000,
+      status: "Active"
+    }
+  ],
+  expenses: [
+    {
+      id: "exp_gv_diesel_1",
+      societyId: "soc_greenvalley",
+      title: "Generator Diesel Fuel",
+      category: "Utility",
+      amount: 4500,
+      expenseDate: "2026-05-10",
+      paidTo: "Kalyani Petrol Pump"
+    },
+    {
+      id: "exp_gv_repairs_1",
+      societyId: "soc_greenvalley",
+      title: "Elevator Lift Maintenance Service",
+      category: "Repairs",
+      amount: 8500,
+      expenseDate: "2026-05-20",
+      paidTo: "Otis Elevators"
+    },
+    {
+      id: "exp_gv_salary_ramesh",
+      societyId: "soc_greenvalley",
+      title: "Salary Payout - Ramesh Kumar (Cleaning)",
+      category: "Salary",
+      amount: 12000,
+      expenseDate: "2026-05-31",
+      paidTo: "Ramesh Kumar"
+    }
+  ],
+  complaints: [
+    {
+      id: "cmp_gv_water_leak",
+      societyId: "soc_greenvalley",
+      apartmentId: "apt_green_a101",
+      residentId: "usr_owner_rahul",
+      title: "Water Seepage in Kitchen Ceiling",
+      description: "There is constant water leakage from flat A202 kitchen floor which is seeping into my ceiling. Please fix immediately.",
+      category: "Plumbing",
+      status: "Open",
+      createdAt: "2026-06-10T11:30:00Z"
+    },
+    {
+      id: "cmp_gv_power_cut",
+      societyId: "soc_greenvalley",
+      apartmentId: "apt_green_a102",
+      residentId: "usr_owner_priya",
+      title: "Corridor Lights Not Working",
+      description: "All corridor tube lights on first floor wing A are fused. It's completely dark at night.",
+      category: "Electrical",
+      status: "Resolved",
+      createdAt: "2026-06-05T18:15:00Z"
+    }
   ]
 };
 
@@ -365,7 +470,10 @@ export const DBProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     bills: [],
     payments: [],
     receipts: [],
-    notifications: []
+    notifications: [],
+    staff: [],
+    expenses: [],
+    complaints: []
   });
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -718,6 +826,65 @@ export const DBProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     return { success: true, receiptId: rcptId };
   };
 
+  // --- STAFF MANAGEMENT FUNCTIONS ---
+  const createStaff = (staffData: Omit<Staff, "id">) => {
+    const id = "stf_" + Math.random().toString(36).substring(2, 11);
+    const newStaff: Staff = { ...staffData, id };
+    saveDB({
+      ...database,
+      staff: [...(database.staff || []), newStaff]
+    });
+  };
+
+  const updateStaff = (id: string, staffData: Partial<Staff>) => {
+    const updatedStaff = (database.staff || []).map(s => 
+      s.id === id ? { ...s, ...staffData } : s
+    );
+    saveDB({ ...database, staff: updatedStaff });
+  };
+
+  const deleteStaff = (id: string) => {
+    const updatedStaff = (database.staff || []).filter(s => s.id !== id);
+    saveDB({ ...database, staff: updatedStaff });
+  };
+
+  // --- EXPENSE MANAGEMENT FUNCTIONS ---
+  const createExpense = (expenseData: Omit<SocietyExpense, "id">) => {
+    const id = "exp_" + Math.random().toString(36).substring(2, 11);
+    const newExpense: SocietyExpense = { ...expenseData, id };
+    saveDB({
+      ...database,
+      expenses: [...(database.expenses || []), newExpense]
+    });
+  };
+
+  const deleteExpense = (id: string) => {
+    const updatedExpenses = (database.expenses || []).filter(e => e.id !== id);
+    saveDB({ ...database, expenses: updatedExpenses });
+  };
+
+  // --- COMPLAINTS HELP-DESK FUNCTIONS ---
+  const createComplaint = (complaintData: Omit<Complaint, "id" | "status" | "createdAt">) => {
+    const id = "cmp_" + Math.random().toString(36).substring(2, 11);
+    const newComplaint: Complaint = {
+      ...complaintData,
+      id,
+      status: "Open",
+      createdAt: new Date().toISOString()
+    };
+    saveDB({
+      ...database,
+      complaints: [...(database.complaints || []), newComplaint]
+    });
+  };
+
+  const resolveComplaint = (id: string) => {
+    const updatedComplaints = (database.complaints || []).map(c => 
+      c.id === id ? { ...c, status: "Resolved" as const } : c
+    );
+    saveDB({ ...database, complaints: updatedComplaints });
+  };
+
   // While database is loading from localStorage, we don't render the kids, preventing hydration mismatches.
   if (!isLoaded) {
     return null;
@@ -740,6 +907,13 @@ export const DBProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       generateBills,
       sendReminder,
       processPayment,
+      createStaff,
+      updateStaff,
+      deleteStaff,
+      createExpense,
+      deleteExpense,
+      createComplaint,
+      resolveComplaint,
       reloadDB
     }}>
       {children}
